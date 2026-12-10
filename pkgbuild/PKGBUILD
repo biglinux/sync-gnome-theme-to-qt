@@ -5,11 +5,15 @@ pkgver=$(date +%y.%m.%d)
 pkgrel=$(date +%H%M)
 arch=('any')
 license=('GPL')
-depends=('adw-gtk-theme' 'kvantum' 'kvantum-qt5' 'qadwaitadecorations-qt5' 'qadwaitadecorations-qt6' 'plasma-integration' 'plasma5-integration' 'big-theme-colloided-adwaita' 'kstatusnotifieritem')
+depends=('adw-gtk-theme' 'kvantum' 'kvantum-qt5' 'qadwaitadecorations-qt5' 'qt6-wayland>=6.10' 'plasma-integration' 'plasma5-integration' 'big-theme-colloided-adwaita' 'kstatusnotifieritem')
 
 # Not really provides, just workaround to don't need install not really necessary depdends os plasma-integration and plasma5-integration
 provides=('kcompletion5' 'kconfig5' 'kconfigwidgets5' 'kcoreaddons5' 'ki18n5' 'kiconthemes5' 'kio5' 'kjobwidgets5' 'knotifications5' 'kservice5' 'kwayland5' 'kwidgetsaddons5' 'kxmlgui5' 'qt5-quickcontrols2' 'qqc2-breeze-style' 'qqc2-desktop-style' 'ttf-hack' 'xdg-desktop-portal-kde')
-conflicts=('kvantum-theme-libadwaita-git')
+conflicts=('kvantum-theme-libadwaita-git' 'qadwaitadecorations-qt6')
+# qt6-wayland ships the adwaita decoration plugin since 6.10. The standalone one links
+# Qt private API, stops loading after every Qt minor release and shadows the built-in
+# plugin under the same "adwaita" key, leaving Qt windows without a title bar.
+replaces=('qadwaitadecorations-qt6')
 url="https://github.com/biglinux/$pkgname"
 pkgdesc="Sync Gnome theme to QT"
 source=("git+${url}.git")
