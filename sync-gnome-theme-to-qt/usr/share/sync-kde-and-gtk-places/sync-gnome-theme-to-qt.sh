@@ -307,37 +307,34 @@ is_dark_theme() {
     fi
 }
 
-# Only change if not in KDE
-if [[ "${XDG_SESSION_DESKTOP:-}" != "KDE" ]]; then
-    KvantumTheme="$(grep '^[[:space:]]*theme=' ~/.config/Kvantum/kvantum.kvconfig 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
+# The Big Qt platform theme takes colours, icons and the widget style from
+# kdeglobals. Running programs read it again on notifyChange and load the icon
+# set again on iconChanged.
+sync_qt_colors() {
+    local source="$1"
+    local scheme="$2"
+    local target="$HOME/.config/kdeglobals"
 
-    # Dark theme configuration
-    if is_dark_theme; then
-        sync_gtk_color_scheme dark
-        mkdir -p ~/.config/Kvantum/
-        if [ "$KvantumTheme" != "theme=BigAdwaitaRoundGtkDark" ]; then
-            echo '[General]
-    theme=BigAdwaitaRoundGtkDark' > ~/.config/Kvantum/kvantum.kvconfig
-
-            # Copy the configuration file for the dark theme
-            cp -f /usr/share/sync-kde-and-gtk-places/biglinux-dark ~/.config/kdeglobals
-        fi
-
-        exit 0
+    if grep -qx "ColorScheme=$scheme" "$target" 2>/dev/null &&
+        grep -qx 'widgetStyle=Big' "$target" 2>/dev/null; then
+        return 0
     fi
 
-    # Light theme configuration
-    if ! is_dark_theme; then
+    mkdir -p "$HOME/.config"
+    cp -f "$source" "$target.tmp" && mv -f "$target.tmp" "$target"
+    dbus-send --session --type=signal /KGlobalSettings \
+        org.kde.KGlobalSettings.notifyChange int32:0 int32:0 2>/dev/null || true
+    dbus-send --session --type=signal /KIconLoader \
+        org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
+}
+
+# Only change if not in KDE
+if [[ "${XDG_SESSION_DESKTOP:-}" != "KDE" ]]; then
+    if is_dark_theme; then
+        sync_gtk_color_scheme dark
+        sync_qt_colors /usr/share/sync-kde-and-gtk-places/biglinux-dark BigAdwaitaRoundDark
+    else
         sync_gtk_color_scheme light
-        mkdir -p ~/.config/Kvantum/
-        if [ "$KvantumTheme" != "theme=BigAdwaitaRoundGtk" ]; then
-            echo '[General]
-    theme=BigAdwaitaRoundGtk' > ~/.config/Kvantum/kvantum.kvconfig
-
-            # Copy the configuration file for the light theme
-            cp -f /usr/share/sync-kde-and-gtk-places/biglinux ~/.config/kdeglobals
-        fi
-
-        exit 0
+        sync_qt_colors /usr/share/sync-kde-and-gtk-places/biglinux BigAdwaitaRound
     fi
 fi
